@@ -1,31 +1,36 @@
-/* shiro design tokens - extracted from hexo-theme-shiro _tailwind.css (2026-08) */
+/* 清峻文库 × 雪竹铅印统一令牌（my-oss-gallery 独立静态页，沿用 shiro-theme） */
 :root {
-    --paper: #ffffff;
-    --ink: #2b3036;
-    --seal: #b0171a;
-    --soft-border: rgba(17, 24, 39, 0.06);
-    --focus-ring: rgba(31, 35, 40, 0.18);
-    --muted: #6b7280;
-    --font-serif: 'Cardo', 'Spectral', 'Zen Old Mincho', 'Shippori Mincho',
-        'Noto Serif JP', 'Noto Serif SC', serif;
-    --font-title: 'Yuji Syuku', 'Yuji Boku', 'Zen Old Mincho', 'Noto Serif JP', serif;
-    --shadow-paper: 0 1px 1px rgba(16, 24, 40, 0.06), 0 10px 30px rgba(16, 24, 40, 0.08),
-        0 35px 70px rgba(16, 24, 40, 0.06);
-    --shadow-ink: 0 4px 12px rgba(16, 24, 40, 0.14);
+    color-scheme: light;
+    --paper: #F2F4F0;
+    --surface: #F9FAF7;
+    --surface-2: #E8ECE5;
+    --ink: #191D22;
+    --muted: #58616D;
+    --indigo: #27496D;
+    --seal: #B5322A;
+    --soft-border: rgba(39, 73, 109, 0.20);
+    --focus-ring: 0 0 0 2px #F2F4F0, 0 0 0 4px #27496D;
+    --font-serif: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Serif SC", "Songti SC", serif;
+    --font-title: "Zhuque Fangsong", "STFangsong", "FangSong", "仿宋", "Noto Serif SC", serif;
+    --font-mono: "Sarasa Mono SC", "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --shadow-paper: none;
+    --shadow-ink: none;
     --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --scrollbar-thumb: rgba(43, 48, 54, 0.32);
+    --scrollbar-thumb: rgba(39, 73, 109, 0.28);
 }
 
-/* dark mode - synced with blog shiro-theme (localStorage shiro-theme) */
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --paper: #17191d;
-    --ink: #e4e1d9;
-    --seal: #e05256;
-    --soft-border: rgba(228, 225, 217, 0.09);
-    --focus-ring: rgba(228, 225, 217, 0.22);
-    --muted: #a8acb5;
-    --shadow-paper: 0 1px 1px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.35), 0 35px 70px rgba(0, 0, 0, 0.3);
-    --shadow-ink: 0 4px 12px rgba(0, 0, 0, 0.5);
-    --scrollbar-thumb: rgba(228, 225, 217, 0.28);
+    --paper: #13161A;
+    --surface: #181C22;
+    --surface-2: #20252D;
+    --ink: #E6E5DE;
+    --muted: #98A1AC;
+    --indigo: #8FB0D0;
+    --seal: #E56450;
+    --soft-border: rgba(143, 176, 208, 0.22);
+    --focus-ring: 0 0 0 2px #13161A, 0 0 0 4px #8FB0D0;
+    --shadow-paper: none;
+    --shadow-ink: none;
+    --scrollbar-thumb: rgba(143, 176, 208, 0.28);
 }

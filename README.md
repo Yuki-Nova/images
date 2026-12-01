@@ -55,6 +55,9 @@ npm start
 
 # 构建静态 HTML（输出到 docs/index.html，用于静态托管）
 npm run build:static
+
+# 跑自动化测试（node --test，不触网）
+npm test
 ```
 
 ## 目录结构
@@ -65,7 +68,10 @@ npm run build:static
 │   ├── index.ejs        # 相册页面模板
 │   └── partials/        # 模板片段
 ├── lib/
-│   └── images.js        # OSS 遍历 / 公共 URL / 图片处理参数
+│   ├── app.js           # createApp()：构造 Express app 与全部路由（不 listen）
+│   ├── images.js        # OSS 遍历 / 公共 URL / 图片处理参数 / 扩展名过滤
+│   └── listing-cache.js # 图片清单内存缓存（TTL + single-flight）
+├── test/                # node --test 用例（假 OSS client，不触网）
 ├── scripts/
 │   └── build-static.js  # 静态构建脚本（生成 docs/index.html）
 ├── docs/
@@ -73,24 +79,25 @@ npm run build:static
 │   └── assets/          # 静态构建输出（样式等）
 ├── .github/workflows/
 │   └── pages.yml        # 静态快照的 Pages 发布工作流
-├── app.js               # 动态服务入口（端口 3000）
-├── categories.json      # 图片分类配置
+├── app.js               # 动态服务入口（读 .env → 校验 → 探测 OSS → 监听 3000）
+├── categories.json      # 图片分类配置（有意跟踪的状态文件）
 ├── .env                 # 环境变量（不提交 Git）
 └── package.json
 ```
 
-> 请求体解析直接用 `express.json()`（`app.js:15`），**不再依赖 `body-parser`**（已移除，见 `AGENTS.md` 坑点 2）。
-> `npm test` 是占位脚本，跑必失败，不要接入任何总控测试。
+> 请求体解析直接用 `express.json({ limit: '1mb' })`（`lib/app.js`），**不再依赖 `body-parser`**（已移除，见 `AGENTS.md` 坑点 2）。
+> `npm test` 跑 `node --test`（零新依赖）：假 OSS client + 临时目录里的 categories，不触网、不动 `docs/`。
 
 ## 图片处理
 
 图片 URL 自动附加 OSS 图片处理参数，缩略图经过以下处理：
 
 ```
-?x-oss-process=image/auto-orient,1/quality,q_30/format,webp
+?x-oss-process=image/auto-orient,1/resize,w_600/quality,q_30/format,webp
 ```
 
 - 自动旋转校正
+- 缩放宽至 600px
 - 压缩质量 30%
 - 转换为 WebP 格式
 

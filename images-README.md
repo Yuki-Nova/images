@@ -11,7 +11,6 @@
 | [EJS](https://ejs.co/) | 5.0.2 | 服务端模板渲染 |
 | [ali-oss](https://github.com/ali-sdk/ali-oss) | 6.23.0 | 阿里云 OSS SDK，遍历图片列表 |
 | [dotenv](https://github.com/motdotla/dotenv) | 16.5.0 | 环境变量管理 |
-| [body-parser](https://github.com/expressjs/body-parser) | 2.2.2 | 请求体解析 |
 | 阿里云 OSS | - | 图片存储（华东2 上海，Bucket: yukino139） |
 | 阿里云 CDN | - | 图片加速分发（img.yukinova.top） |
 | Nginx | - | 反向代理（宝塔面板管理） |
@@ -72,11 +71,18 @@ npm run build:static
 ```
 .
 ├── views/
-│   └── index.ejs        # 相册页面模板
+│   ├── index.ejs        # 相册页面模板
+│   └── partials/        # 模板片段
+├── lib/
+│   ├── app.js           # createApp()：构造 Express app 与全部路由（不 listen）
+│   ├── images.js        # OSS 遍历 / 公共 URL / 图片处理参数 / 扩展名过滤
+│   └── listing-cache.js # 图片清单内存缓存（TTL + single-flight）
+├── test/                # node --test 用例
 ├── scripts/
 │   └── build-static.js  # 静态构建脚本（生成 docs/index.html）
 ├── docs/
-│   └── index.html       # 静态构建输出
+│   ├── index.html       # 静态构建输出
+│   └── assets/          # 静态构建输出（样式等）
 ├── app.js               # 动态服务入口
 ├── categories.json      # 图片分类配置
 ├── .env                 # 环境变量（不提交 Git）
@@ -88,10 +94,11 @@ npm run build:static
 图片 URL 自动附加 OSS 图片处理参数，缩略图经过以下处理：
 
 ```
-?x-oss-process=image/auto-orient,1/quality,q_30/format,webp
+?x-oss-process=image/auto-orient,1/resize,w_600/quality,q_30/format,webp
 ```
 
 - 自动旋转校正
+- 缩放宽至 600px
 - 压缩质量 30%
 - 转换为 WebP 格式
 

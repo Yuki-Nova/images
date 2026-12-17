@@ -4,7 +4,15 @@ const path = require('path');
 const fs = require('fs');
 const OSS = require('ali-oss');
 const ejs = require('ejs');
-const { buildPublicUrl, PROCESS_SUFFIX, listAllImages } = require('../lib/images');
+const { listAllImages } = require('../lib/images');
+const { safeJsonForScript } = require('../lib/app');
+
+const requiredEnv = ['OSS_REGION', 'OSS_ACCESS_KEY_ID', 'OSS_ACCESS_KEY_SECRET', 'OSS_BUCKET'];
+const missingEnv = requiredEnv.filter((k) => !process.env[k]);
+if (missingEnv.length > 0) {
+  console.error('❌ 缺少 OSS 环境变量：', missingEnv.join(', '));
+  process.exit(1);
+}
 
 const client = new OSS({
   region: process.env.OSS_REGION,
@@ -21,7 +29,6 @@ function countFiles(dir) {
   return n;
 }
 
-// 门禁：页面里每个 assets/... 引用都必须真实存在（2026-09-14 修的正是这条曾静默通过的缺陷）
 function missingAssetRefs(html, outDir) {
   const refs = new Set();
   const re = /(?:src|href)\s*=\s*["'](assets\/[^"']+)["']/g;
@@ -33,29 +40,34 @@ function missingAssetRefs(html, outDir) {
 async function main() {
   const images = await listAllImages(client);
   let initialCategories = {};
+  const catPath = path.join(__dirname, '..', 'categories.json');
   try {
-    const raw = fs.readFileSync(path.join(__dirname, '..', 'categories.json'), 'utf8');
+    const raw = fs.readFileSync(catPath, 'utf8');
     initialCategories = JSON.parse(raw || '{}');
-    if (!initialCategories || typeof initialCategories !== 'object' || Array.isArray(initialCategories)) initialCategories = {};
-  } catch (e) { /* keep empty */ }
+    if (!initialCategories || typeof initialCategories !== 'object' || Array.isArray(initialCategories)) {
+      throw new Error('categories.json 必须是 JSON 对象');
+    }
+  } catch (e) {
+    if (e.code !== 'ENOENT') {
+      console.error('❌ 读取 categories.json 失败：', e.message);
+      process.exit(1);
+    }
+  }
 
   const html = await ejs.renderFile(
     path.join(__dirname, '..', 'views', 'index.ejs'),
-    { images, initialCategories }
+    { images, initialCategories, isStatic: true, safeJsonForScript }
   );
 
   const outDir = path.join(__dirname, '..', 'docs');
   fs.mkdirSync(outDir, { recursive: true });
 
-  // public/ 整个树复制到 docs/assets/ —— 运行时是 app.use('/assets', express.static(public))，
-  // 所以静态快照必须镜像同一布局，否则页面无样式、网格空白（曾只复制了备案图标一张图）
   const publicDir = path.join(__dirname, '..', 'public');
   const assetDir = path.join(outDir, 'assets');
   fs.rmSync(assetDir, { recursive: true, force: true });
   fs.cpSync(publicDir, assetDir, { recursive: true });
   console.log(`Copied ${countFiles(assetDir)} asset file(s): public/ -> docs/assets/`);
 
-  // 先过门禁再落盘：宁可构建失败，也不产出"看起来成功"的坏快照
   const missing = missingAssetRefs(html, outDir);
   if (missing.length > 0) {
     console.error('❌ 静态快照引用了不存在的资源，已中止：');
@@ -63,8 +75,17 @@ async function main() {
     process.exit(1);
   }
 
+  const snapshot = images.map((img) => ({
+    key: img.objectKey,
+    name: img.name,
+    url: img.url,
+    thumb: img.thumbUrl,
+    time: img.lastModified || '',
+    category: initialCategories[img.objectKey] || '未分类',
+  }));
+  fs.writeFileSync(path.join(outDir, 'gallery-snapshot.json'), `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
   fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
-  console.log('Generated docs/index.html (asset reference gate: OK)');
+  console.log(`Generated docs/index.html + docs/gallery-snapshot.json (${snapshot.length} items)`);
 }
 
 main().catch((e) => {

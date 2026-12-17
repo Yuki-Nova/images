@@ -39,6 +39,8 @@
 3. **OSS 图片处理参数必须保留**：缩略图 URL 带
    `?x-oss-process=image/auto-orient,1/resize,w_600/quality,q_30/format,webp`（`lib/images.js` 的 `PROCESS_SUFFIX`）。
    去掉它会让页面流量与加载时间暴涨。
+   但 OSS 同步处理有原图上限 20 MiB（`OSS_SYNC_PROCESS_MAX_BYTES`，超出回 `400 ImageTooLarge`），
+   `listAllImages()` 对超限对象直接用原图当缩略图，这个判断不要删。
 4. **`docs/` 是产物，不要手改**：`docs/index.html` 由 `npm run build:static` 生成；
    要改样式改 `views/index.ejs` 与 `views/partials/`。
 5. **应用构造与启动已分离**：`lib/app.js` 的 `createApp()` 只建路由（不读 `.env`、不 listen、

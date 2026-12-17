@@ -10,28 +10,36 @@
         (function () {
             try {
                 var t = localStorage.getItem('shiro-theme');
-                if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-            } catch (e) { /* ignore */ }
+                if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
         })();
     </script>
 </head>
 <body>
 
-<nav class="site-nav">
+<nav class="site-nav" aria-label="主导航">
     <a class="brand" href="https://yukinova.top/">
         <span class="brand-seal" aria-hidden="true">雪</span>
         <span>yuki's stop</span>
     </a>
-    <a class="link" href="https://yukinova.top/">首页</a>
-    <a class="link" href="https://yukinova.top/poems">诗词</a>
-    <a class="link" href="https://yukinova.top/poetry/">填词</a>
-    <a class="link active" href="/images/">相册</a>
-    <a class="link" href="https://yukinova.top/categories">分类</a>
-    <a class="link" href="https://yukinova.top/tags">标签</a>
-    <a class="link" href="https://yukinova.top/archives">归档</a>
-    <button id="themeBtn" type="button" aria-label="切换主题" title="切换主题"
-        style="margin-left: auto; z-index: 10; background: none; border: none; cursor: pointer; font-size: 0.95rem; line-height: 1; opacity: 0.8; transition: opacity 0.2s; padding: 4px;">
-        <span id="themeIcon" aria-hidden="true">🌙</span>
+    <div class="nav-links">
+        <a class="link" href="https://yukinova.top/">首页</a>
+        <a class="link" href="https://yukinova.top/poems">诗词</a>
+        <a class="link" href="https://yukinova.top/poetry/">填词</a>
+        <a class="link active" href="/images/" aria-current="page">相册</a>
+        <a class="link" href="https://yukinova.top/categories">分类</a>
+        <a class="link" href="https://yukinova.top/tags">标签</a>
+        <a class="link" href="https://yukinova.top/archives">归档</a>
+    </div>
+    <button id="themeBtn" class="theme-btn" type="button" aria-label="切换主题" title="切换昼夜主题">
+        <svg id="themeIconSun" class="theme-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <svg id="themeIconMoon" class="theme-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+        </svg>
     </button>
 </nav>

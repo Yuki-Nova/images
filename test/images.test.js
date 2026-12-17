@@ -6,9 +6,11 @@ const assert = require('node:assert/strict');
 const {
   publicBaseUrl,
   PROCESS_SUFFIX,
+  OSS_SYNC_PROCESS_MAX_BYTES,
   IMAGE_EXTENSIONS,
   buildPublicUrl,
   hasImageExtension,
+  canSyncProcess,
   listAllImages,
 } = require('../lib/images');
 
@@ -43,6 +45,15 @@ test('hasImageExtension 拒绝非图片与无扩展名对象', () => {
   assert.equal(hasImageExtension('README'), false);
   assert.equal(hasImageExtension('.hidden'), false);
   assert.equal(hasImageExtension('a.JpEg'), true);
+});
+
+test('canSyncProcess：恰好等于上限可处理，超过上限不可处理，体积未知一律按可处理走', () => {
+  assert.equal(OSS_SYNC_PROCESS_MAX_BYTES, 20971520, 'OSS 同步处理原图上限 = 20 MiB');
+  assert.equal(canSyncProcess(OSS_SYNC_PROCESS_MAX_BYTES), true, '恰好等于上限仍可同步处理');
+  assert.equal(canSyncProcess(OSS_SYNC_PROCESS_MAX_BYTES + 1), false, '超出上限不可同步处理');
+  assert.equal(canSyncProcess(undefined), true, '体积未知按能处理走');
+  assert.equal(canSyncProcess('5'), true, '非数字体积按能处理走');
+  assert.equal(canSyncProcess(NaN), true, 'NaN 按能处理走');
 });
 
 function fakeClient(pages) {
@@ -96,6 +107,37 @@ test('listAllImages 处理分页、跳过文件夹占位、按 lastModified 降�
   assert.equal(first.url, `${publicBaseUrl}album/newest.PNG`);
   assert.equal(first.thumbUrl, first.url + PROCESS_SUFFIX);
   assert.ok(first.thumbUrl.includes('resize,w_600'));
+});
+
+test('listAllImages 按体积区分：超 OSS 同步处理上限的对象用原图当缩略图', async () => {
+  const client = fakeClient([{
+    objects: [
+      // 恰好等于上限：仍可同步处理
+      { name: 'big/exact.jpg', size: OSS_SYNC_PROCESS_MAX_BYTES, lastModified: '2026-03-01T00:00:00.000Z' },
+      // 超出上限：任何 x-oss-process 参数都会 400 ImageTooLarge
+      { name: 'big/over.jpg', size: OSS_SYNC_PROCESS_MAX_BYTES + 1, lastModified: '2026-02-01T00:00:00.000Z' },
+      // 不带 size 字段：体积未知按能处理走
+      { name: 'small/no-size.jpg', lastModified: '2026-01-01T00:00:00.000Z' },
+    ],
+    nextMarker: null,
+  }]);
+
+  const images = await listAllImages(client);
+  assert.equal(images.length, 3);
+  const byKey = new Map(images.map((i) => [i.objectKey, i]));
+
+  const exact = byKey.get('big/exact.jpg');
+  assert.equal(exact.url, `${publicBaseUrl}big/exact.jpg`, 'url 照常走 buildPublicUrl');
+  assert.equal(exact.thumbUrl, exact.url + PROCESS_SUFFIX, '恰好等于上限仍拼处理参数');
+
+  const over = byKey.get('big/over.jpg');
+  assert.equal(over.url, `${publicBaseUrl}big/over.jpg`, 'url 照常走 buildPublicUrl');
+  assert.equal(over.thumbUrl, over.url, '超限对象直接用原图当缩略图');
+  assert.ok(!over.thumbUrl.includes('x-oss-process'), '超限对象的缩略图不得带处理参数');
+
+  const noSize = byKey.get('small/no-size.jpg');
+  assert.equal(noSize.url, `${publicBaseUrl}small/no-size.jpg`, 'url 照常走 buildPublicUrl');
+  assert.equal(noSize.thumbUrl, noSize.url + PROCESS_SUFFIX, '体积未知按能处理走');
 });
 
 test('listAllImages 容忍缺字段与无时间戳的对象', async () => {

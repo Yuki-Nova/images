@@ -1,23 +1,32 @@
 <%- include('partials/header', { title: '相册' }) %>
 
-<main class="wrap">
+<main class="wrap" data-static="<%= typeof isStatic !== 'undefined' && isStatic ? '1' : '0' %>">
     <header class="gallery-head">
-        <h1 class="gallery-title">相册</h1>
-        <p class="gallery-count" id="gallery-count"></p>
+        <div>
+            <div class="gallery-eyebrow">CURATED VISUAL ARCHIVE</div>
+            <h1 class="gallery-title">影廊图录</h1>
+        </div>
+        <div class="gallery-tools">
+            <% if (typeof isStatic === 'undefined' || !isStatic) { %>
+            <button id="admin-toggle" class="admin-toggle" type="button" title="切换管理员编辑控件">管理</button>
+            <% } %>
+            <p class="gallery-count" id="gallery-count"></p>
+        </div>
     </header>
 
-    <nav class="filter-bar" id="filter-bar"></nav>
+    <nav class="filter-bar" id="filter-bar" aria-label="相册分类筛选"></nav>
 
     <div class="grid" id="grid"></div>
+    <p class="empty-tip" id="empty-tip" hidden>当前分类下暂无影像作品</p>
 
     <div class="pagination" id="pagination">
-        <button id="page-prev" type="button">上一页</button>
+        <button id="page-prev" type="button">‹ 上页</button>
         <span id="page-info">0 / 0</span>
-        <button id="page-next" type="button">下一页</button>
+        <button id="page-next" type="button">下页 ›</button>
     </div>
 </main>
 
-<script id="gallery-data" type="application/json"><%- JSON.stringify(images.map(function(img){
+<script id="gallery-data" type="application/json"><%- safeJsonForScript(images.map(function(img){
     return {
         key: img.objectKey,
         name: img.name,
@@ -28,27 +37,52 @@
 })) %></script>
 
 <% if (typeof initialCategories !== 'undefined' && initialCategories) { %>
-<script id="initial-categories" type="application/json"><%- JSON.stringify(initialCategories) %></script>
+<script id="initial-categories" type="application/json"><%- safeJsonForScript(initialCategories) %></script>
 <% } %>
 
-<div class="lightbox" id="lightbox" hidden>
-    <button class="lightbox-close" id="lb-close" type="button" aria-label="关闭">&times;</button>
-    <button class="lightbox-nav prev" id="lb-prev" type="button" aria-label="上一张">&lsaquo;</button>
-    <figure class="lightbox-stage">
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="影像大图预览" tabindex="-1" hidden>
+    <div class="lb-topbar">
+        <div class="lb-info">
+            <span class="lb-counter" id="lb-counter">0 / 0</span>
+            <span class="lb-badge" id="lb-badge">未分类</span>
+            <span class="lb-filename" id="lb-name"></span>
+        </div>
+        <div class="lb-actions">
+            <button id="lb-copy" type="button">Markdown</button>
+            <a id="lb-orig" href="#" target="_blank" rel="noopener noreferrer">原图 ↗</a>
+            <button class="lightbox-close" id="lb-close" type="button" aria-label="关闭">关闭 · Esc</button>
+        </div>
+    </div>
+
+    <div class="lightbox-stage">
+        <button class="lightbox-nav prev" id="lb-prev" type="button" aria-label="上一张">&lsaquo;</button>
         <img id="lb-img" src="" alt="预览">
-        <figcaption class="lightbox-meta">
-            <span class="meta-name" id="lb-name"></span>
-            <span class="meta-sub" id="lb-sub"></span>
-            <div class="meta-actions">
-                <input id="lb-cat" type="text" placeholder="输入分类">
-                <button id="lb-save-cat" type="button">保存分类</button>
-                <button id="lb-copy" type="button">复制 Markdown</button>
-                <a id="lb-orig" href="#" target="_blank" rel="noopener">原图</a>
-            </div>
-        </figcaption>
-    </figure>
-    <button class="lightbox-nav next" id="lb-next" type="button" aria-label="下一张">&rsaquo;</button>
-    <p class="lightbox-hint">← → 切换 · Esc 关闭</p>
+        <button class="lightbox-nav next" id="lb-next" type="button" aria-label="下一张">&rsaquo;</button>
+    </div>
+
+    <div class="lb-bottom">
+        <span class="meta-sub" id="lb-sub"></span>
+        <div class="meta-actions" id="lb-admin-box" hidden>
+            <input id="lb-cat" list="lb-cat-list" type="text" placeholder="输入或选择分类">
+            <datalist id="lb-cat-list"></datalist>
+            <button id="lb-save-cat" type="button">保存分类</button>
+        </div>
+        <p class="lightbox-hint" id="lb-hint">← → 翻阅 · Esc 退出</p>
+    </div>
+</div>
+
+<!-- 管理员鉴权弹窗（替代 window.prompt） -->
+<div class="auth-modal" id="auth-modal" role="dialog" aria-modal="true" aria-label="管理员鉴权" hidden>
+    <div class="auth-card">
+        <h3>管理员鉴权</h3>
+        <p>修改分类或管理图片需要输入管理口令。</p>
+        <input id="auth-pwd" type="password" placeholder="请输入管理口令">
+        <p class="auth-err" id="auth-err" hidden></p>
+        <div class="auth-btns">
+            <button id="auth-cancel" type="button">取消</button>
+            <button id="auth-submit" class="primary" type="button">验证</button>
+        </div>
+    </div>
 </div>
 
 <%- include('partials/footer') %>

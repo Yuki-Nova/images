@@ -92,6 +92,9 @@ npm test
 
 图片 URL 自动附加 OSS 图片处理参数，缩略图经过以下处理：
 
+例外：原图超过 20 MiB（OSS 同步图片处理的硬上限，超出会返回 `400 ImageTooLarge`）时，
+不附加参数，直接用原图作缩略图。
+
 ```
 ?x-oss-process=image/auto-orient,1/resize,w_600/quality,q_30/format,webp
 ```
